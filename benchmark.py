@@ -73,7 +73,7 @@ def benchmark_filter(label, linear_search, indexed_search):
         None. Displays the comparison results directly
         to the terminal.
     """
-    """Checks that both searches find the same books, then time them."""
+
     linear_results = linear_search()
     indexed_results = indexed_search()
 
@@ -94,125 +94,110 @@ def benchmark_filter(label, linear_search, indexed_search):
     print(f"Linear:  {linear_ms:.4f} ms per query")
     print(f"Indexed: {indexed_ms:.4f} ms per query")
 
+    # Calculates how many times faster indexed searching is.
+    if indexed_ms > 0:
+        speedup = linear_ms / indexed_ms
+        print(f"Speed improvement: {speedup:.2f}x")
 
-class Benchmark:
+
+def benchmark_similarity(similarity, book_id):
     """
-    Compares brute-force and optimised book recommendations
-    based on page-count similarity.
+    Compares the correctness and performance of brute-force
+    and optimised book recommendations.
 
-    Uses the same dataset and selected book for both
-    recommendation approaches.
+    Runs each recommendation method once using the same
+    selected book.
 
-    Checks that both approaches return the same books
-    in the same order before comparing their performance.
+    Stores the number of records examined by each method
+    before the shared books_examined counter is reset
+    by another search.
 
-    Measures the average execution time of each approach
-    over 20 runs.
+    Checks that the brute-force search returns results
+    and that both methods return the same books in
+    the same order.
 
-    Reports the number of records examined during a
-    single recommendation search.
+    Displays an error message and stops the benchmark
+    if the recommendation results are empty or different.
 
-    Also measures the additional memory required to store
-    the sorted page-count list used by the optimised approach.
+    Uses the timeit function to execute each recommendation
+    method 20 times.
 
-    Allows the correctness, search efficiency and additional
-    index storage requirements of both recommendation
-    approaches to be evaluated.
+    Converts the total execution time from seconds into
+    milliseconds and calculates the average time per search.
+
+    Displays the average execution time and the number
+    of records examined by each recommendation approach.
+
+    Retrieves the sorted page-count list and uses the
+    getsizeof function to measure its memory size in bytes.
+
+    Measures only the additional storage of the sorted list,
+    not the memory occupied by the Book objects themselves
+    or the complete application.
+
+    The brute-force approach does not require this sorted
+    page-count index.
+
+    Args:
+        similarity: The SimilarityDiscovery object containing
+            the brute-force and optimised recommendation methods.
+        book_id: The unique identifier of the selected book
+            used for both recommendation searches.
+
+    Returns:
+        None. Displays the benchmark results directly
+        to the terminal.
     """
 
-    def compare(self, similarity, book_id):
-        """
-        Compares the correctness and performance of brute-force
-        and optimised book recommendations.
+    runs = 20
 
-        Runs each recommendation method once using the same
-        selected book.
+    # Runs each method once before timing. Saves its record count before
+    # the next method resets the shared counter.
+    brute_force_results = similarity.brute_force(book_id)
+    brute_force_examined = similarity.books_examined
 
-        Stores the number of records examined by each method
-        before the shared books_examined counter is reset
-        by another search.
+    optimised_results = similarity.recommend(book_id)
+    optimised_examined = similarity.books_examined
 
-        Checks that the brute-force search returns results
-        and that both methods return the same books in
-        the same order.
+    # Checks that both recommendation methods return the same
+    # books in the same order before comparing their performance.
+    if not brute_force_results or brute_force_results != optimised_results:
+        print("Benchmark stopped. Check the recommendation results first.")
+        return
 
-        Displays an error message and stops the benchmark
-        if the recommendation results are empty or different.
+    # Measures only the execution time of the recommendation calls.
+    # The CSV and indexes are already prepared, and the results
+    # are printed after timing.
+    brute_force_time = timeit.timeit(
+        lambda: similarity.brute_force(book_id),
+        number=runs
+    )
 
-        Uses the timeit function to execute each recommendation
-        method 20 times.
+    optimised_time = timeit.timeit(
+        lambda: similarity.recommend(book_id),
+        number=runs
+    )
 
-        Converts the total execution time from seconds into
-        milliseconds and calculates the average time per search.
+    # Converts the total seconds to average milliseconds per query.
+    print(f"\nAverage search time over {runs} runs")
+    print(f"Brute force: {brute_force_time * 1000 / runs:.4f} ms")
+    print(f"Optimised:   {optimised_time * 1000 / runs:.4f} ms")
 
-        Displays the average execution time and the number
-        of records examined by each recommendation approach.
+    # Shows the number of record visits counted for one query.
+    print(f"Brute-force records examined: {brute_force_examined:,}")
+    print(f"Optimised records examined:   {optimised_examined:,}")
 
-        Retrieves the sorted page-count list and uses the
-        getsizeof function to measure its memory size in bytes.
+    # Measures the sorted list that holds references to existing books.
+    page_index = similarity.range_filtering.indexes["pages"]
+    page_index_bytes = getsizeof(page_index)
 
-        Measures only the additional storage of the sorted list,
-        not the memory occupied by the Book objects themselves
-        or the complete application.
-
-        The brute-force approach does not require this sorted
-        page-count index.
-
-        Args:
-            similarity: The SimilarityDiscovery object containing
-                the brute-force and optimised recommendation methods.
-            book_id: The unique identifier of the selected book
-                used for both recommendation searches.
-
-        Returns:
-            None. Displays the benchmark results directly
-            to the terminal.
-        """
-
-        runs = 20
-
-        # Runs each method once before timing. Saves its record count before
-        # the next method resets the shared counter.
-        brute_force_results = similarity.brute_force(book_id)
-        brute_force_examined = similarity.books_examined
-
-        optimised_results = similarity.recommend(book_id)
-        optimised_examined = similarity.books_examined
-
-        # Checks that both recommendation methods return the same
-        # books in the same order before comparing their performance.
-        if not brute_force_results or brute_force_results != optimised_results:
-            print("Benchmark stopped. Check the recommendation results first.")
-            return
-
-        # Measures only the recommendation calls time. The CSV and indexes are
-        # already prepared, and the results are printed after timing.
-        brute_force_time = timeit.timeit(
-            lambda: similarity.brute_force(book_id),
-            number=runs
-        )
-
-        optimised_time = timeit.timeit(
-            lambda: similarity.recommend(book_id),
-            number=runs
-        )
-
-        # converts the total seconds to average milliseconds per query.
-        print(f"\nAverage search time over {runs} runs")
-        print(f"Brute force: {brute_force_time * 1000 / runs:.4f} ms")
-        print(f"Optimised:   {optimised_time * 1000 / runs:.4f} ms")
-
-        # shows the number of records visits counted for one query.
-        print(f"Brute-force records examined: {brute_force_examined:,}")
-        print(f"Optimised records examined:   {optimised_examined:,}")
-
-        # measures the sorted list that holds references to existing books.
-        page_index = similarity.range_filtering.indexes["pages"]
-        page_index_bytes = getsizeof(page_index)
-
-        print("\nExtra page-count index storage (list only)")
-        print("Brute force: 0 bytes required for this index")
-        print(f"Optimised:   {page_index_bytes:,} bytes")
+    print("\nExtra page-count index storage (list only)")
+    print("Brute force: 0 bytes required for this index")
+    print(f"Optimised:   {page_index_bytes:,} bytes")
+    # Calculates how many times faster optimised searching is.
+    if optimised_time > 0:
+        speedup = brute_force_time / optimised_time
+        print(f"Speed improvement: {speedup:.2f}x")
 
 
 # Runs the benchmarks only when this file is executed directly.
@@ -222,12 +207,18 @@ class Benchmark:
 if __name__ == "__main__":
     books = DataLoader().load_books("best_books.csv")
 
-    # prepares the book ID lookup and sorted numerical indexes before timing
+    # Stops benchmarking if no valid books are available.
+    if not books:
+        print("No book records available. Benchmarking stopped.")
+        exit()
+
+    # Prepares the book ID lookup and sorted numerical indexes before timing.
     match_filter = MatchFiltering(books)
     range_filter = RangeFiltering(books)
 
     match_filter.build_index()
     range_filter.build_indexes()
+
     benchmark_filter(
         "Genre search: Horror",
         lambda: match_filter.linear_search("genres", "horror"),
@@ -264,11 +255,11 @@ if __name__ == "__main__":
             books, match_filter, range_filter, TopK()
         )
 
-        # Use a book from the middle of the index for this comparison.
-        # both recommendation methods use this same book.
+        # Uses a book from the middle of the index for this comparison.
+        # Both recommendation methods use this same book.
         test_book = page_index[len(page_index) // 2]
 
         print(f"\nBenchmark book: {test_book.title} ({test_book.pages} pages)")
-        Benchmark().compare(similarity, test_book.book_id)
+        benchmark_similarity(similarity, test_book.book_id)
     else:
         print("The dataset has no books with a known page count.")
