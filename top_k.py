@@ -1,87 +1,110 @@
 class TopK:
     """
-    Selects the most similar books from a collection of
-    recommendation candidates based on their page counts.
+    Selects books with page counts closest to the selected book.
 
-    Measures similarity by calculating the absolute difference
-    between each candidate's page count and the target page count.
-
-    Maintains a limited list of the closest matching books
-    in ascending order of page-count difference.
-
-    When two books have the same difference, compares their
-    page counts and then their book IDs to determine their order.
-
-    Avoids sorting the entire collection of candidates by
-    maintaining only the required number of matching books.
-
-    Returns up to ten similar books by default, although
-    a different number can be specified.
+    Uses merge sort to arrange candidates according to their
+    page-count differences and returns the first k books.
     """
 
     def select(self, candidates, target_pages, k=10):
         """
-        Selects up to k books whose page counts are closest
-        to the target page count.
+        Selects up to k books with the closest page counts.
 
-        Returns an empty list if k is zero or negative.
+        Calculates the absolute page-count difference for
+        each candidate and creates a comparison key.
 
-        Loops through each candidate book and calculates the
-        absolute difference between its page count and the
-        target page count.
-
-        Creates a comparison key containing the page-count
-        difference, the book's page count and its unique book ID.
-
-        Uses this key to determine the correct position of
-        the candidate within the list of best matching books.
-
-        If two books have the same page-count difference,
-        the book with fewer pages is placed first. If their
-        page counts are also equal, their book IDs are compared.
-
-        Only inserts a candidate if its position is within
-        the required number of results.
-
-        If the list contains more than k books after an
-        insertion, removes the last book from the list.
-
-        Continues until all candidate books have been examined.
-
-        Returns only the Book objects, without their comparison
-        keys, in order from the closest to the furthest match.
+        Uses merge sort to arrange candidates by difference,
+        page count and book ID.
 
         Args:
-            candidates: A collection of Book objects with valid
-                page counts.
-            target_pages: The page count used to measure similarity.
-            k: The maximum number of books to return.
+            candidates: A collection of candidate Book objects.
+            target_pages: The selected book's page count.
+            k: The maximum number of recommendations.
                 Defaults to 10.
 
         Returns:
-            A list containing up to k Book objects, ordered
-            by their similarity to the target page count.
-            An empty list if there are no candidates or
-            k is zero or negative.
+            A list of up to k closest Book objects.
         """
         if k <= 0:
             return []
 
         best = []
 
+        # Calculates the page-count difference for each candidate.
         for book in candidates:
             difference = abs(book.pages - target_pages)
             key = (difference, book.pages, book.book_id)
-            position = 0
 
-            # Compare by difference, then page count, then book ID.
-            while position < len(best) and best[position][0] <= key:
-                position += 1
+            best.append((key, book))
 
-            if position < k:
-                best.insert(position, (key, book))
+        # Sorts candidates using merge sort.
+        best = self.merge_sort(best)
 
-                if len(best) > k:
-                    best.pop()
+        # Returns the first k books without their comparison keys.
+        return [book for key, book in best[:k]]
 
-        return [book for key, book in best]
+    def merge_sort(self, books):
+        """
+        Sorts candidate books according to their comparison keys.
+
+        Divides the list into smaller lists until each list
+        contains no more than one item.
+
+        Combines the sorted lists using the _merge method.
+
+        Args:
+            books: A list containing comparison keys and Book objects.
+
+        Returns:
+            A new list sorted in ascending order.
+        """
+        if len(books) <= 1:
+            return books[:]
+
+        middle = len(books) // 2
+
+        left_sorted = self.merge_sort(books[:middle])
+        right_sorted = self.merge_sort(books[middle:])
+
+        return self._merge(left_sorted, right_sorted)
+
+    def _merge(self, left, right):
+        """
+        Combines two sorted lists into one sorted list.
+
+        Compares the keys of the current items from both lists
+        and adds the item with the smaller key first.
+
+        Adds any remaining items after one list has been
+        completely processed.
+
+        Args:
+            left: The first sorted list.
+            right: The second sorted list.
+
+        Returns:
+            A combined list sorted by comparison key.
+        """
+        left_index = 0
+        right_index = 0
+        merged = []
+
+        while left_index < len(left) and right_index < len(right):
+
+            left_value = left[left_index][0]
+            right_value = right[right_index][0]
+
+            if left_value <= right_value:
+                merged.append(left[left_index])
+                left_index += 1
+            else:
+                merged.append(right[right_index])
+                right_index += 1
+
+        if left_index < len(left):
+            merged.extend(left[left_index:])
+
+        if right_index < len(right):
+            merged.extend(right[right_index:])
+
+        return merged
