@@ -10,6 +10,7 @@ Displays PASS or FAIL messages in the terminal.
 
 from book import Book
 from match_filtering import MatchFiltering
+from range_filtering import RangeFiltering
 
 
 def check_results(test_name, matches, expected_ids):
@@ -181,3 +182,56 @@ if selected_book is None:
     print("Test result: PASS")
 else:
     print("Test result: FAIL")
+
+
+# Initialise numerical range filtering using the fictional books.
+range_filter = RangeFiltering(books)
+
+# Build the sorted indexes required for binary searching.
+range_filter.build_indexes()
+
+print("\nNUMERICAL RANGE FILTERING TESTS")
+
+matches = range_filter.search("pages", 51, 100)
+expected_ids = ["B002", "B003"]
+check_results("TEST 13: Inclusive page boundaries", matches, expected_ids)
+
+matches = range_filter.search("pages", 100, 100)
+expected_ids = ["B003"]
+check_results("TEST 14: Equal minimum and maximum", matches, expected_ids)
+
+matches = range_filter.search("pages", 100, None)
+expected_ids = ["B003", "B004"]
+check_results("TEST 15: No maximum limit", matches, expected_ids)
+
+matches = range_filter.search("pages", None, 51)
+expected_ids = ["B001", "B002"]
+check_results("TEST 16: No minimum limit", matches, expected_ids)
+
+matches = range_filter.search("pages", 200, 300)
+expected_ids = []
+check_results("TEST 17: No matching page counts", matches, expected_ids)
+
+matches = range_filter.search("pages", None, None)
+expected_ids = ["B001", "B002", "B003", "B004"]
+check_results("TEST 18: Missing page counts", matches, expected_ids)
+
+matches = range_filter.search("pages", 100, 50)
+expected_ids = []
+check_results("TEST 19: Reversed range boundaries", matches, expected_ids)
+
+matches = range_filter.search("rating", 4.0, 4.5)
+expected_ids = ["B001", "B002"]
+check_results("TEST 20: Rating range", matches, expected_ids)
+
+matches = range_filter.search("price", 15.00, 25.00)
+expected_ids = ["B002", "B003", "B004"]
+check_results("TEST 21: Price range", matches, expected_ids)
+
+matches = range_filter.search("publication_year", 2005, 2010)
+expected_ids = ["B002", "B003"]
+check_results("TEST 22: Publication-year range", matches, expected_ids)
+
+matches = range_filter.search("weight", 10, 20)
+expected_ids = []
+check_results("TEST 23: Invalid numerical field", matches, expected_ids)
