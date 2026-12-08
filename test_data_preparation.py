@@ -1,24 +1,70 @@
-
 """
 Book Wise - Data Preparation Testing Module
 
-This module verifies data parsing, type conversion,
-numerical validation and duplicate removal.
+Tests the data preparation and validation processes
+used in the Book Wise application.
 
-Tests are performed using both fictional invalid records
-and the complete CSV dataset. Sample records are also
-displayed for manual inspection.
+Loads the complete best_books.csv dataset using the
+DataLoader component to check the quality of the
+processed book records.
+
+Creates fictional book records containing invalid,
+missing and repeated values to test the cleaning
+and validation methods of the Book class.
+
+Checks the following aspects of data preparation:
+
+    Book IDs:
+        Checks that all loaded book IDs are unique.
+
+    Page counts:
+        Checks that available page counts are positive.
+
+    Ratings:
+        Checks that available ratings are between 0 and 5.
+
+    Prices:
+        Checks that available prices are finite and
+        non-negative.
+
+    Publication years:
+        Checks that available years are between 1 and 2026.
+
+    Genres and characters:
+        Checks that values are stored as lists containing
+        non-empty strings without duplicate entries.
+
+    Mandatory fields:
+        Checks that records without a valid book ID
+        or title are rejected and that missing authors
+        do not make a record invalid.
+
+Counts invalid, missing and duplicate values where
+applicable and displays the results in the terminal.
+
+Uses printed results for manual inspection rather
+than automated assertions.
+
+Helps verify that book records are correctly prepared
+before being used for searching, filtering and
+similarity-based recommendations.
 """
+
 from book import Book
 from data_loader import DataLoader
 
-# Load the complete dataset for validation testing.
+# Load the complete CSV dataset to check the quality
+# of the book records after data cleaning and validation.
+
 loader = DataLoader()
 books = loader.load_books("best_books.csv",)
 
 print(f"Loaded {len(books)} books.")
 
-# fictional CSV record
+# Create a fictional CSV record containing invalid numerical
+# values and duplicate genre and character entries to test
+# the data cleaning methods of the Book class.
+
 test_row = {
     "bookId": "TEST001",
     "title": "Test Book",
@@ -41,6 +87,10 @@ print("Genres:", test_book.genres)
 print("Characters:", test_book.characters)
 
 # bookId validation
+# Check that every loaded book has a unique book ID.
+# Use a dictionary to track previously examined IDs
+# and identify any duplicates remaining in the dataset.
+
 book_ids = {}
 
 for book in books:
@@ -52,6 +102,10 @@ for book in books:
 print("Unique book IDs:", len(book_ids))
 
 # pages validation
+# Check that all available page counts are positive.
+# Count missing or rejected page counts separately
+# from invalid page counts.
+
 invalid_pages = 0
 missing_pages = 0
 
@@ -65,6 +119,9 @@ print("Invalid page counts:", invalid_pages)
 print("Missing or rejected page counts:", missing_pages)
 
 # rating validation
+# Check that all available ratings are between 0 and 5.
+# Count missing or rejected ratings separately
+# from ratings outside the permitted range.
 invalid_ratings = 0
 missing_ratings = 0
 
@@ -78,6 +135,11 @@ print("Invalid ratings:", invalid_ratings)
 print("Missing or rejected ratings:", missing_ratings)
 
 # price validation
+# Check that all available prices are finite numbers
+# greater than or equal to zero.
+# Count missing or rejected prices separately
+# from invalid prices.
+
 invalid_prices = 0
 missing_prices = 0
 
@@ -90,7 +152,13 @@ for book in books:
 print("Invalid prices:", invalid_prices)
 print("Missing or rejected prices:", missing_prices)
 print()
+
 # publication year validation
+# Check that all available publication years are
+# between 1 and 2026.
+# Count missing or rejected publication years
+# separately from invalid years.
+
 invalid_years = 0
 missing_years = 0
 
@@ -104,7 +172,13 @@ print("Invalid publication years:", invalid_years)
 print("Missing or rejected publication years:", missing_years)
 
 print()
+
 # genre validation
+# Check that genre information is stored as a list
+# containing non-empty strings.
+# Count invalid genre values, books without genres
+# and duplicate genre entries within individual books.
+
 invalid_genres = 0
 missing_genres = 0
 duplicate_genres = 0
@@ -133,6 +207,11 @@ print("Books without genres:", missing_genres)
 print("Duplicate genre entries:", duplicate_genres)
 
 # characters validation
+# Check that character information is stored as a list
+# containing non-empty strings.
+# Count invalid character values, books without characters
+# and duplicate character entries within individual books.
+
 invalid_characters = 0
 missing_characters = 0
 duplicate_characters = 0
@@ -161,18 +240,21 @@ print("Books without characters:", missing_characters)
 print("Duplicate character entries:", duplicate_characters)
 
 # Temporarily verify data parsing and type conversion.
-# for book in books:
-#     print("Title:", book.title)
-#     print("Pages:", book.pages, type(book.pages))
-#     print("Rating:", book.rating, type(book.rating))
-#     print("Price:", book.price, type(book.price))
-#     print("Publication year:", book.publication_year)
-#     print("Genres:", book.genres, type(book.genres))
-#     print("Characters:", book.characters, type(book.characters))
-#     print("-----------------------------------")
+for book in books:
+    print("Title:", book.title)
+    print("Pages:", book.pages, type(book.pages))
+    print("Rating:", book.rating, type(book.rating))
+    print("Price:", book.price, type(book.price))
+    print("Publication year:", book.publication_year)
+    print("Genres:", book.genres, type(book.genres))
+    print("Characters:", book.characters, type(book.characters))
+    print("-----------------------------------")
 
-# test mandatory field validation using functional records.
 
+# Create fictional book records to test mandatory field
+# validation under different conditions.
+# Check that missing or blank book IDs and titles make
+# records invalid, while missing authors are permitted.
 test_rows = [
     {"bookId": "TEST001", "title": "Test Book", "author": "Test Author"},
     {"bookId": "", "title": "Test Book", "author": "Test Author"},
@@ -189,3 +271,14 @@ for row in test_rows:
     print("Author:", book.author)
     print("Valid record:", book.is_valid())
     print("-----------------------------------")
+
+
+# TODO 26: Verify exact matches, numerical range boundaries,
+# and queries involving multiple filters.
+
+# TODO 27: Verify similarity results, ties, unknown identifiers,
+# missing page counts and collections with fewer than ten matches.
+
+# TODO 28: Verify that baseline and improved approaches return
+# equivalent results under the same matching and tie rules.
+# Record query time, books examined and memory usage at scale.
