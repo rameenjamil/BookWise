@@ -90,14 +90,18 @@ def benchmark_filter(label, linear_search, indexed_search):
     linear_ms = timeit.timeit(linear_search, number=runs) * 1000 / runs
     indexed_ms = timeit.timeit(indexed_search, number=runs) * 1000 / runs
 
-    print(f"Same books: {len(linear_results):,}")
-    print(f"Linear:  {linear_ms:.4f} ms per query")
-    print(f"Indexed: {indexed_ms:.4f} ms per query")
+    print("-" * 45)
+    print(f"Matching books: {len(linear_results):,}")
+    print("Results match: Yes")
+
+    print("\nAverage search time:")
+    print(f"Linear search:  {linear_ms:.4f} ms")
+    print(f"Indexed search: {indexed_ms:.4f} ms")
 
     # Calculates how many times faster indexed searching is.
     if indexed_ms > 0:
         speedup = linear_ms / indexed_ms
-        print(f"Speed improvement: {speedup:.2f}x")
+        print(f"Speed improvement: {speedup:,.2f}x")
 
 
 def benchmark_similarity(similarity, book_id):
@@ -179,32 +183,41 @@ def benchmark_similarity(similarity, book_id):
     )
 
     # Converts the total seconds to average milliseconds per query.
-    print(f"\nAverage search time over {runs} runs")
+    print("-" * 45)
+    print(f"Matching books: {len(brute_force_results)}")
+    print("Results match: Yes")
+
+    print("\nAverage search time:")
     print(f"Brute force: {brute_force_time * 1000 / runs:.4f} ms")
     print(f"Optimised:   {optimised_time * 1000 / runs:.4f} ms")
 
-    # Shows the number of record visits counted for one query.
-    print(f"Brute-force records examined: {brute_force_examined:,}")
-    print(f"Optimised records examined:   {optimised_examined:,}")
-
-    # Measures the sorted list that holds references to existing books.
-    page_index = similarity.range_filtering.indexes["pages"]
-    page_index_bytes = getsizeof(page_index)
-
-    print("\nExtra page-count index storage (list only)")
-    print("Brute force: 0 bytes required for this index")
-    print(f"Optimised:   {page_index_bytes:,} bytes")
     # Calculates how many times faster optimised searching is.
     if optimised_time > 0:
         speedup = brute_force_time / optimised_time
-        print(f"Speed improvement: {speedup:.2f}x")
+        print(f"Speed improvement: {speedup:,.2f}x")
+
+    # Displays the number of search checks.
+    print("\nSearch checks:")
+    print(f"Brute force: {brute_force_examined:,}")
+    print(f"Optimised:   {optimised_examined:,}")
+
+    # Measures the sorted list containing references to books.
+    page_index = similarity.range_filtering.indexes["pages"]
+    page_index_bytes = getsizeof(page_index)
+
+    print("\nAdditional index memory:")
+    print("Brute force: 0 bytes")
+    print(f"Optimised:   {page_index_bytes:,} bytes")
+    print("Reuses the page-count index.")
 
 
-# Runs the benchmarks only when this file is executed directly.
-# Loads the dataset and prepares the required indexes before
-# comparing the correctness, execution time, records examined
-# and additional index storage of the different algorithms.
+# Runs the benchmark when this file is executed directly.
 if __name__ == "__main__":
+
+    print("=" * 45)
+    print("BOOK WISE - PERFORMANCE BENCHMARK")
+    print("=" * 45)
+
     books = DataLoader().load_books("best_books.csv")
 
     # Stops benchmarking if no valid books are available.
@@ -212,15 +225,19 @@ if __name__ == "__main__":
         print("No book records available. Benchmarking stopped.")
         exit()
 
-    # Prepares the book ID lookup and sorted numerical indexes before timing.
+    print(f"Books loaded: {len(books):,}")
+    print("Runs per search: 20")
+
+    # Prepares the indexes before measuring search times.
     match_filter = MatchFiltering(books)
     range_filter = RangeFiltering(books)
 
     match_filter.build_index()
     range_filter.build_indexes()
 
+    # Genre search benchmark.
     benchmark_filter(
-        "Genre search: Horror",
+        "GENRE SEARCH: Horror",
         lambda: match_filter.linear_search("genres", "horror"),
         lambda: match_filter.search("genres", "horror")
     )
@@ -231,23 +248,31 @@ if __name__ == "__main__":
     for matching_books in genre_index.values():
         genre_bytes += getsizeof(matching_books)
 
-    print(f"Linear records visited:  {len(books):,}")
-    print("Indexed records scanned: 0 (dictionary lookup)")
-    print(f"Extra genre index storage: {genre_bytes:,} bytes")
+    print("\nSearch checks:")
+    print(f"Linear records visited: {len(books):,}")
+    print("Dictionary records scanned: 0")
 
+    print("\nAdditional index memory:")
+    print("Linear search: 0 bytes")
+    print(f"Indexed search: {genre_bytes:,} bytes")
+
+    # Page-count search benchmark.
     benchmark_filter(
-        "Page count search: 51–100 pages",
+        "PAGE COUNT SEARCH: 51-100 pages",
         lambda: range_filter.linear_search("pages", 51, 100),
         lambda: range_filter.search("pages", 51, 100)
     )
 
+    print("\nSearch checks:")
     print(f"Linear records visited: {len(books):,}")
-    print(f"Binary-search probes:   {range_filter.range_checks:,}")
-    print(
-        f'Extra page-count index storage: '
-        f'{getsizeof(range_filter.indexes["pages"]):,} bytes'
-    )
+    print(f"Binary-search checks: {range_filter.range_checks:,}")
 
+    print("\nAdditional index memory:")
+    print("Linear search: 0 bytes")
+    print(
+        f'Indexed search: {getsizeof(range_filter.indexes["pages"]):,} bytes')
+
+    # Similarity search benchmark.
     page_index = range_filter.indexes["pages"]
 
     if page_index:
@@ -255,11 +280,17 @@ if __name__ == "__main__":
             books, match_filter, range_filter, TopK()
         )
 
-        # Uses a book from the middle of the index for this comparison.
-        # Both recommendation methods use this same book.
+        # Selects a book from the middle of the page-count index.
         test_book = page_index[len(page_index) // 2]
 
-        print(f"\nBenchmark book: {test_book.title} ({test_book.pages} pages)")
+        print(f"\nSIMILAR BOOKS: {test_book.title}")
+        print(f"Page count: {test_book.pages}")
+
         benchmark_similarity(similarity, test_book.book_id)
+
     else:
         print("The dataset has no books with a known page count.")
+
+    print("\n" + "=" * 45)
+    print("BENCHMARK COMPLETED")
+    print("=" * 45)

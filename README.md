@@ -720,66 +720,55 @@ python benchmark.py
 
 ### Benchmark Results
 
-The following results were obtained using 52,424 book records.
+The searching algorithms were tested using 52,424 book records.
 
-Each algorithm was executed 20 times to calculate the average
-search execution time.
+Each search was executed 20 times, and the average execution
+time was calculated to reduce the effect of timing variations.
 
-| Search | Baseline (ms) | Optimised (ms) | Speed Improvement |
-|--------|--------------:|---------------:|------------------:|
-| Horror genre | 94.3198 | 0.0011 | 85,745.10x |
-| 51-100 pages | 7.2183 | 0.0228 | 315.90x |
-| Similar books | 443.0906 | 2.6406 | 167.80x |
+| Search | Baseline Time (ms) | Optimised Time (ms) |
+|--------|-------------------:|--------------------:|
+| Horror genre | 94.3198 | 0.0011 |
+| 51-100 pages | 7.2183 | 0.0228 |
+| Similar books | 443.0906 | 2.6406 |
 
-The book selected for similarity benchmarking was
-Open Secrets, containing 304 pages.
+The book selected for similarity searching was Open Secrets,
+which contains 304 pages.
 
-### Records Examined
+### Search Checks
 
 | Search | Baseline | Optimised |
 |--------|---------:|-----------|
-| Genre search | 52,424 | 0 dataset records scanned |
-| Page-count search | 52,424 | 31 binary-search probes |
-| Similarity search | 52,424 | 807 record visits |
+| Genre search | 52,424 | Direct dictionary lookup |
+| Page-count search | 52,424 | 31 binary-search checks |
+| Similarity search | 52,424 | 807 search checks |
 
-### Additional Index Storage
+The page-count search checks were used to find the start
+and end positions of the requested range.
 
-| Index | Additional Storage |
-|-------|-------------------:|
-| Genre dictionary index | 3,559,808 bytes |
-| Sorted page-count index | 444,376 bytes |
+The similarity search checks include binary search and
+the examination of nearby books.
 
-The similarity discovery component reuses the existing
-sorted page-count index.
+### Additional Index Memory
 
-The memory measurements represent the additional storage
-of the measured indexes, rather than the total memory
-used by the application.
+| Index | Additional Memory |
+|-------|------------------:|
+| Genre dictionary | 3,559,808 bytes |
+| Sorted page-count list | 444,376 bytes |
 
-### Benchmark Observations
+The similarity search uses the same sorted page-count list
+as the numerical range search.
 
-The dictionary-based search returned 2,903 Horror books
-without scanning the complete dataset.
+These measurements represent the size of the measured
+index structures, not the total memory used by the application.
 
-The binary search returned 2,074 books within the selected
-page-count range and required only 31 binary-search probes
-to locate the range boundaries.
+### Evaluation
 
-The optimised similarity search examined 807 records
-compared with 52,424 records examined by brute force.
+The results show that the optimised algorithms performed
+faster than the baseline algorithms for the tested searches.
 
-Both baseline and optimised algorithms returned equivalent
-results for the selected benchmark queries.
-
-The optimised algorithms require additional index storage
-but reduce unnecessary searching and improve search times.
-
-Merge sort provides a clear way of sorting recommendation
-candidates, although sorting all candidates requires
-additional processing and temporary memory.
-
-Execution times may vary depending on the computer
-and other running applications.
+Dictionary searching avoids examining every book individually,
+while binary search reduces the number of checks required
+to find matching books. Merge sort provides a clear way of sorting recommendation candidates, although these approaches require additional memory to store the indexes.
 
 ---
 
