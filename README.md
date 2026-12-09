@@ -128,12 +128,20 @@ Each file has a specific responsibility within the application.
 
 ---
 
-## Dataset
+## Dataset Source
 
-The application uses the `best_books.csv` dataset provided
-as part of the assessment.
+Book Wise uses the Best Books Ever Dataset provided by
+Mostafapoor (2024) through Kaggle.
 
-The original dataset contains 52,478 book records.
+The original dataset creator is acknowledged in accordance
+with the dataset's attribution requirements. 
+
+Reference:
+Mostafapoor, P. (2024) Best Books Ever Dataset.
+Available at:
+https://www.kaggle.com/datasets/pooriamst/best-books-ever-dataset
+
+The original dataset contains 52,478 book records and 25 attributes, including textual, numerical and list-based information.
 
 ### Book Information
 

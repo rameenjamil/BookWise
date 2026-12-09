@@ -238,9 +238,32 @@ for book in books:
 print("Invalid characters:", invalid_characters)
 print("Books without characters:", missing_characters)
 print("Duplicate character entries:", duplicate_characters)
+# Calculate the availability of valid numerical attributes.
+total_books = len(books)
 
+available_pages = total_books - missing_pages - invalid_pages
+available_ratings = total_books - missing_ratings - invalid_ratings
+available_prices = total_books - missing_prices - invalid_prices
+available_years = total_books - missing_years - invalid_years
+
+# Calculate the percentage of books containing valid information.
+pages_percentage = available_pages / total_books * 100
+ratings_percentage = available_ratings / total_books * 100
+prices_percentage = available_prices / total_books * 100
+years_percentage = available_years / total_books * 100
+
+# Display the availability of numerical information.
+print("\nDATA AVAILABILITY SUMMARY")
+print("-----------------------------------")
+print(f"Total books: {total_books:,}")
+print(f"Page count: {available_pages:,} ({pages_percentage:.2f}%)")
+print(f"Rating: {available_ratings:,} ({ratings_percentage:.2f}%)")
+print(f"Publication year: {available_years:,} ({years_percentage:.2f}%)")
+print(f"Price: {available_prices:,} ({prices_percentage:.2f}%)")
+print("-----------------------------------")
+print()
 # Temporarily verify data parsing and type conversion.
-for book in books:
+for book in books[:5]:
     print("Title:", book.title)
     print("Pages:", book.pages, type(book.pages))
     print("Rating:", book.rating, type(book.rating))
